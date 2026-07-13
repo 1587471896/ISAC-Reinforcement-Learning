@@ -1,0 +1,40 @@
+.python_packages/
+.matplotlib/
+.agents/
+.scratch/
+AGENTS.md
+docs/agents/
+__pycache__/
+*.pyc
+
+# Training artifacts and model checkpoints
+outputs/
+saved_models/
+debug_models/
+training_curves.png
+*.pth
+*.pt
+*.ckpt
+
+# Local reference material and backups
+data/
+
+# Unrelated desktop utility kept in the same local workspace
+daily-desk/
+src/daily_tasks/
+docs/DAILY_TASKS_README.md
+scripts/start_daily_tasks.ps1
+scripts/start_daily_tasks_gui.cmd
+scripts/start_daily_tasks_web.cmd
+scripts/启动每日任务.bat
+scripts/打开每日任务桌面版.bat
+start-codex-proxy.bat
+start-codex-proxy.ps1
+启动Codex-使用代理.bat
+
+# Editor/OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*.docx
