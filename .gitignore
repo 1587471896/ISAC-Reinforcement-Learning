@@ -6,6 +6,8 @@ AGENTS.md
 docs/agents/
 __pycache__/
 *.pyc
+.pytest_cache/
+*.log
 
 # Training artifacts and model checkpoints
 outputs/
@@ -18,6 +20,15 @@ training_curves.png
 
 # Local reference material and backups
 data/
+
+# Generated MATLAB reference-package artifacts
+Main_20260727_range_only_20MHz_reference_package/results/
+Main_20260727_range_only_20MHz_reference_package/run/*.mat
+Main_20260727_range_only_20MHz_reference_package/codebook_generation/single_element_gain.mat
+*.fig
+
+# Local scratch images
+/untitled.png
 
 # Unrelated desktop utility kept in the same local workspace
 daily-desk/
