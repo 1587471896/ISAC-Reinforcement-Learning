@@ -1,0 +1,19 @@
+{
+  "profile_id": "document-search-suspicious-neighbor-observation-v2",
+  "status": "experimental-observation-ablation",
+  "scenario_profile": "random-1095-train",
+  "bandwidth_hz": 200000000.0,
+  "detection_mode": "multi-station-fusion",
+  "suspicious_observation_enabled": true,
+  "suspicious_false_alarm_probability": 0.001,
+  "suspicious_background_cell_count": 64,
+  "suspicious_neighbor_observation_enabled": true,
+  "suspicious_neighbor_radius": 2,
+  "suspicious_neighbor_decay": 0.5,
+  "neighbor_geometry": "将筛选后DFT码本解码为二维水平/垂直网格，水平维按32格循环距离、垂直维按普通距离计算；传播到Chebyshev距离不超过2的已筛选波束，使149个动作均至少保留2个空间邻居。",
+  "candidate_score": "每个候选波束取全部已扫描源波束的max(source_score * decay^grid_distance)，并把当前周期已扫描波束强制置零。",
+  "actor_visibility": "Actor同时接收149维原始已扫描弱峰和149维未扫描邻近候选分数；两者都不含目标真值、SINR、Pd、目标编号或干扰类别。",
+  "reward": "不增加候选观测奖励，保持现有融合新发现奖励。",
+  "checkpoint_compatibility": "观测比v1再增加149维，必须从独立新目录开始训练，不能续训keyi1等v1断点。",
+  "short_training": "首轮固定10场景并每场景验证；验证有效后长训改为每5场景验证。"
+}

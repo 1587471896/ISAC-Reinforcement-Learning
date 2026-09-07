@@ -1,0 +1,25 @@
+{
+  "profile_id": "observable-reward-v1",
+  "status": "experimental-reference",
+  "weights": {
+    "new_detection_weight": 1.0,
+    "team_new_detection_weight": 0.2,
+    "weak_measurement_weight": 0.2,
+    "iot_penalty_weight": 0.05,
+    "short_repeat_penalty_weight": 0.05,
+    "immediate_repeat_penalty_weight": 0.25,
+    "weak_sinr_floor_db": -10.0,
+    "weak_sinr_saturation_db": 0.0,
+    "iot_free_db": 0.0,
+    "iot_saturation_db": 10.0,
+    "short_repeat_horizon_slots": 8.0,
+    "beam_freshness_decay_slots": 64.0
+  },
+  "assumptions": {
+    "weights": "所有权重均为首轮少目标过拟合实验的暂定值，尚未经过消融或长程训练确认。",
+    "weak_measurement": "只使用本时隙检测目标的平均测量 SINR；在 -10 到 0 dB 之间线性增加，超过 0 dB 不再增加。",
+    "iot": "IoT 不超过 0 dB 时免罚，在 0 到 10 dB 之间线性增加，超过 10 dB 后封顶。",
+    "repeat": "兼容配置使用 8 时隙近期窗口并按波束新鲜度轻罚；连续两个时隙选择同一波束时额外明显惩罚。",
+    "team_credit": "团队新检测使用 19 站平均值广播，避免随基站数量线性放大。"
+  }
+}

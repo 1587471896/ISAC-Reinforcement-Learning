@@ -1,0 +1,47 @@
+{
+  "profile_id": "reference-20MHz-v1",
+  "status": "experimental-reference",
+  "source": "Main_20260725_SINR_IOT_wiener_noise.m",
+  "system": {
+    "carrier_frequency_hz": 26000000000.0,
+    "bandwidth_hz": 20000000.0,
+    "array_horizontal": 32,
+    "array_vertical": 16,
+    "coherent_pulses": 32,
+    "pulse_repetition_interval_s": 0.000625
+  },
+  "transmit": {
+    "source_power_w": 1.0,
+    "chain_gain_db": 40.0,
+    "interpretation": "effective_power_w = source_power_w * 10^(chain_gain_db/10)"
+  },
+  "target": {
+    "radar_cross_section_m2": 0.01,
+    "fluctuation_model": "none"
+  },
+  "waveform": {
+    "chirp_duration_s": 0.000002,
+    "fast_time_samples": 256,
+    "range_window": "rectangular",
+    "doppler_window": "rectangular"
+  },
+  "noise": {
+    "psd_dbm_per_mhz": -105.0,
+    "fast_time_processing_gain": "bandwidth_hz * chirp_duration_s",
+    "slow_time_processing_gain": "coherent_pulses"
+  },
+  "path_extra_loss": {
+    "self": 1.0,
+    "direct": 1.0,
+    "bistatic": 1.0
+  },
+  "iot_floor_db": -200.0,
+  "assumptions": {
+    "transmit_power_interpretation": "1 W 与 40 dB 发射链增益相乘得到 10 kW 有效功率；尚未确认它是否代表 EIRP。",
+    "radar_cross_section": "所有目标固定为 0.01 m²，不包含 Swerling 起伏。",
+    "noise_budget": "-105 dBm/MHz 被解释为接收机输入噪声功率谱密度，再除以快慢时间处理增益。",
+    "chirp_duration": "2 us 仍是参考脉宽，不是已确认协议参数。",
+    "rectangular_window": "距离维和多普勒维暂时都使用矩形窗。",
+    "detection_cell": "当前只在真实目标距离—多普勒单元计算检测，尚未统计无目标单元虚警。"
+  }
+}

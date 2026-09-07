@@ -1,0 +1,42 @@
+{
+  "profile_id": "document-search-inter-bs-avoidance-v1",
+  "physical_profile_id": "document-search-200MHz-v17-static-1095-v4-range1000-port320w-method1",
+  "objective": "在保持目标发现能力的同时优先规避站间干扰；本站其他目标反射暂只监测。",
+  "reward": {
+    "tail_fraction": 0.05,
+    "inter_bs_penalty_weight": 0.05,
+    "inter_bs_loss_scale_db": 1.0,
+    "other_target_penalty_weight": 0.0,
+    "other_target_loss_scale_db": 0.02,
+    "normalization": "clip(tail_sinr_loss_db / loss_scale_db, 0, 1)"
+  },
+  "evaluation": {
+    "metric": "interference_avoidance_score",
+    "definition": "100 / (1 + combined_tail_sinr_loss_db)",
+    "direction": "higher_is_better",
+    "anchors": {
+      "no_loss": 100.0,
+      "one_db_loss": 50.0,
+      "three_db_loss": 25.0
+    }
+  },
+  "calibration": {
+    "scene": "1095目标、300至1000 m有效探测距离、320 W阵口总功率、方法一34.0927 dBi阵列峰值、89.1442 dBm最大EIRP、顺序无重复扫描完整149波束周期",
+    "seed": 20260824,
+    "sequential_detection_rate": 0.6538812785,
+    "sequential_discovery_auc": 0.3762557078,
+    "sequential_raw_detection_count": 1919.0,
+    "sequential_group_local_duplicate_detection_count": 784.0,
+    "sequential_full_cycle_redundant_detection_count": 1203.0,
+    "sequential_inter_bs_tail_loss_db_mean": 0.6034349360,
+    "sequential_other_target_tail_loss_db_mean": 0.0570749899,
+    "sequential_combined_tail_loss_db_mean": 0.6588953028,
+    "sequential_interference_avoidance_score": 60.2810797243
+  },
+  "boundaries": [
+    "奖励只使用接收机功率分量派生的SINR损失，不读取目标位置或所属波束。",
+    "当前奖励只启用站间干扰项；本站其他目标反射损失继续记录但权重为0。",
+    "评价得分继续使用未归一化的两类物理合计损失。",
+    "可疑后验暂不作为本阶段训练输入。"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "profile_id": "observable-reward-v2",
+  "status": "experimental-reference",
+  "weights": {
+    "new_detection_weight": 1.0,
+    "team_new_detection_weight": 0.0,
+    "weak_measurement_weight": 0.02,
+    "iot_penalty_weight": 0.05,
+    "short_repeat_penalty_weight": 0.03,
+    "immediate_repeat_penalty_weight": 0.2,
+    "weak_sinr_floor_db": 5.0,
+    "weak_sinr_saturation_db": 15.0,
+    "iot_free_db": 0.0,
+    "iot_saturation_db": 10.0,
+    "short_repeat_horizon_slots": 8.0,
+    "beam_freshness_decay_slots": 64.0
+  },
+  "assumptions": {
+    "weights": "所有权重均为固定少目标过拟合前的第二版暂定值，尚未经过多场景消融确认。",
+    "new_detection": "新检测数量使用 1-exp(-N) 有界变换，避免目标密集区域使奖励尺度失控。",
+    "team_credit": "当前 MAPPO 使用 19 站平均奖励和单个团队 advantage，本地新检测已经形成团队目标，因此关闭重复的团队新检测项。",
+    "weak_measurement": "当前只有已检测目标的测量 SINR，暂按 5 到 15 dB 形成小权重有界质量项；它不是未检测目标的门限裕量。",
+    "iot": "IoT 不超过 0 dB 时免罚，在 0 到 10 dB 之间线性增加，超过 10 dB 后封顶。",
+    "repeat": "最近 8 时隙内重复按波束新鲜度轻罚；连续两个时隙选择同一波束时额外明显惩罚；超过 8 时隙不罚。"
+  }
+}

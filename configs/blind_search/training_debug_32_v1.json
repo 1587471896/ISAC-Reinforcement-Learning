@@ -1,0 +1,27 @@
+{
+  "profile_id": "blind-search-debug-32-v1",
+  "status": "debug",
+  "feedback_mode": "physical",
+  "scenes": 2,
+  "seed": 20260731,
+  "initial_target_count": 32,
+  "device": "cuda",
+  "physics_device": "cuda",
+  "mappo": {
+    "hidden_dim": 128,
+    "ppo_epochs": 2,
+    "minibatch_size": 512,
+    "local_advantage_weight": 0.5,
+    "team_advantage_weight": 0.5
+  },
+  "validation": {
+    "interval_scenes": 1,
+    "seeds": [20261731, 20261732, 20261733, 20261734, 20261735],
+    "slots": 16
+  },
+  "assumptions": {
+    "purpose": "用于验证训练、日志、独立评价和断点恢复链路，不用于报告正式性能。",
+    "validation_metric": "使用 5 个独立场景前 16 时隙的新发现比例，并与同 seed 随机无放回基线配对，避免 64 时隙随机基线过早饱和。",
+    "credit_assignment": "暂时冻结逐站与团队 advantage 权重为 0.5/0.5，后续再做多 seed 消融。"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "profile_id": "document-search-suspicious-observation-v1",
+  "status": "experimental-observation-ablation",
+  "scenario_profile": "random-1095-train",
+  "bandwidth_hz": 200000000.0,
+  "detection_mode": "multi-station-fusion",
+  "confirmed_detector_false_alarm_probability": 1e-6,
+  "suspicious_false_alarm_probability": 0.001,
+  "suspicious_background_cell_count": 64,
+  "score_range": [0.0, 1.0],
+  "score_definition": "同一均匀随机判决量未通过正式检测门限、但通过较低候选门限时，按其在两级检测概率之间的相对位置给分；每站每波束取最强弱峰。",
+  "background_proxy": "每站每个已扫描波束额外采样64个独立噪声背景代理单元，并与目标弱峰取最大值。",
+  "actor_visibility": "Actor只接收实际扫描波束的综合可疑分数，不接收目标编号、位置、真实SINR、Pd或干扰来源标签。",
+  "reward": "不增加可疑信号奖励，继续使用现有融合新发现奖励；干扰惩罚默认关闭。",
+  "detector_compatibility": "正式P_FA=1e-6非中心卡方Pd与伯努利检测结果使用原随机流，候选观测使用独立背景随机流，不改变检测与奖励序列。",
+  "protocol_limit": "一组8个波束全部选完后才返回观测；周期内硬性不重复，因此可疑信号只能影响下一组相邻波束或下一周期回访。",
+  "checkpoint_compatibility": "启用后Actor观测增加149维，必须使用独立实验目录，不能直接续训旧断点。",
+  "known_limitation": "当前背景单元是计算量受控的代理，不是完整距离-多普勒图或CA-CFAR参考窗；结论必须标记为可疑观测机制消融。"
+}

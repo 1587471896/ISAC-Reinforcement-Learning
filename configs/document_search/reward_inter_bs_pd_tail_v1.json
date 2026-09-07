@@ -1,0 +1,28 @@
+{
+  "profile_id": "document-search-inter-bs-pd-tail-v1",
+  "status": "experimental-ablation",
+  "base_reward": "fused_new_target_credit",
+  "interference_metric": "pd_no_inter_bs_minus_pd_full",
+  "removed_interference_components": [
+    "direct_interference_power_w",
+    "bistatic_interference_power_w"
+  ],
+  "retained_denominator_components": [
+    "self_interference_power_w",
+    "phase_noise_interference_power_w",
+    "thermal_noise_power_w"
+  ],
+  "tail_aggregation": {
+    "method": "per_station_per_subslot_upper_tail_mean",
+    "tail_fraction": 0.05,
+    "group_aggregation": "mean_over_active_subslots"
+  },
+  "candidate_penalty_weights": [0.0, 0.01, 0.03, 0.1],
+  "first_experimental_weight": 0.03,
+  "selection_score": "auc_delta_vs_sequential - penalty_weight * pd_tail_loss_delta_vs_sequential",
+  "assumptions": {
+    "purpose": "只惩罚站间直达波和双基地反射造成的检测概率下降，不惩罚热噪声、同站其他目标或相位噪声。",
+    "privileged_training": "该反事实检测概率损失只进入训练奖励、集中验证和离线评价，不进入Actor观测。",
+    "baseline_compatibility": "penalty_weight=0时保持现有纯发现奖励，并跳过额外检测概率计算。"
+  }
+}

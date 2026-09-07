@@ -6,8 +6,24 @@ AGENTS.md
 docs/agents/
 __pycache__/
 *.pyc
+.pytest_cache/
+*.log
 
 # Training artifacts and model checkpoints
+.venv/
+venv/
+envs/
+pkgs/
+.cache/
+.env
+.env.*
+*.pem
+*.key
+server_update_backups/
+server_updates/
+*.zip
+*.7z
+*.jsonl
 outputs/
 saved_models/
 debug_models/
@@ -17,7 +33,16 @@ training_curves.png
 *.ckpt
 
 # Local reference material and backups
-data/
+/data/
+
+# Generated MATLAB reference-package artifacts
+Main_20260727_range_only_20MHz_reference_package/results/
+Main_20260727_range_only_20MHz_reference_package/run/*.mat
+Main_20260727_range_only_20MHz_reference_package/codebook_generation/single_element_gain.mat
+*.fig
+
+# Local scratch images
+/untitled.png
 
 # Unrelated desktop utility kept in the same local workspace
 daily-desk/
@@ -33,7 +58,9 @@ start-codex-proxy.ps1
 启动Codex-使用代理.bat
 
 # Editor/OS files
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/extensions.json
 .idea/
 .DS_Store
 Thumbs.db

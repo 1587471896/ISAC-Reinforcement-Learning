@@ -1,0 +1,68 @@
+{
+  "profile_id": "document-search-400MHz-v18-static-1095-v6-range1000-port1000w-full-multipath-v3",
+  "status": "experimental-full-multipath-400mhz-1000w",
+  "source": "Full_Multipath_Model_20260830 的400 MHz、1000 W完整多径口径迁移到当前Python 19站/1095目标场景",
+  "system": {
+    "carrier_frequency_hz": 26000000000.0,
+    "bandwidth_hz": 400000000.0,
+    "array_horizontal": 32,
+    "array_vertical": 16,
+    "coherent_pulses": 32,
+    "pulse_repetition_interval_s": 0.000625
+  },
+  "transmit": {
+    "source_power_w": 1000.0,
+    "chain_gain_db": 0.0,
+    "array_peak_gain_db": 34.09269960975831,
+    "max_eirp_dbm": 94.09269960975831,
+    "interpretation": "阵列端口总传导功率1000 W（60 dBm）；方法一峰值阵列增益34.0927 dBi另行计入，峰值EIRP为94.0927 dBm"
+  },
+  "target": {
+    "radar_cross_section_m2": 0.01,
+    "fluctuation_model": "none"
+  },
+  "waveform": {
+    "chirp_duration_s": 0.000002,
+    "fast_time_samples": 256,
+    "range_window": "rectangular",
+    "doppler_window": "rectangular"
+  },
+  "noise": {
+    "psd_dbm_per_mhz": -105.0,
+    "fast_time_processing_gain": "bandwidth_hz * chirp_duration_s",
+    "slow_time_processing_gain": "coherent_pulses"
+  },
+  "path_extra_loss": {
+    "self": 1.0,
+    "direct": 1.0,
+    "bistatic": 1.0
+  },
+  "diffuse_multipath": {
+    "enabled": true,
+    "seed": 20260825,
+    "tap_oversample": 4,
+    "target_return": {
+      "eta_db": 0.0,
+      "reference_eq_range_m": 200.0,
+      "reference_power_db": -20.0,
+      "tail_halfspan_eq_range_m": 300.0
+    },
+    "direct_path": {
+      "eta_db": 0.0,
+      "reference_eq_range_m": 200.0,
+      "reference_power_db": -20.0,
+      "tail_halfspan_eq_range_m": 300.0
+    }
+  },
+  "iot_floor_db": -200.0,
+  "assumptions": {
+    "scenario": "保留当前19站、1095目标和300至1000 m有效探测范围。",
+    "waveform": "采用各站相同400 MHz、2 us LFM和32脉冲相干积累；距离分辨率为0.375 m。",
+    "multipath": "本站单基地目标回波、邻站直达波和邻站双基地目标回波均叠加双边弥散延迟尾迹。",
+    "diffuse_power": "eta=0 dB；200 m处PDP相对中心为-20 dB；两侧截断到300 m；抽头间隔1/(4B)=0.625 ns。",
+    "detector": "保留当前P_FA=1e-6非中心卡方概率检测器和伯努利采样，不改为MATLAB CA-CFAR。",
+    "transmit_power": "采用1000 W阵列端口总功率、34.0927 dBi峰值阵列增益和94.0927 dBm峰值EIRP。",
+    "noise_budget": "输入噪声谱密度保持-105 dBm/MHz；400 MHz带内噪声自动积分；处理增益为BT乘32，即25600。",
+    "fast_time_samples": "256点继续作为当前解析模糊函数和相位噪声泄漏的计算代理，不代表400 MHz波形的奈奎斯特全采样。"
+  }
+}

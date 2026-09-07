@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>单时隙物理反馈链速查</title>
+  <style>
+    body { max-width: 920px; margin: 36px auto; padding: 0 24px; color: #182235; font: 17px/1.7 system-ui, sans-serif; }
+    h1 { font-size: 30px; } h2 { color: #174ea6; margin-top: 30px; }
+    .chain { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 22px 0; }
+    .box { padding: 14px; border: 1px solid #cbd8eb; border-radius: 9px; background: #f7faff; }
+    .safe { background: #ebf7ef; } .hidden { background: #fff1e8; }
+    code { background: #edf1f7; padding: 2px 6px; border-radius: 4px; }
+    @media (max-width: 720px) { .chain { grid-template-columns: 1fr; } }
+    @media print { body { margin: 0 auto; } }
+  </style>
+</head>
+<body>
+  <h1>单时隙物理反馈链速查</h1>
+  <div class="chain">
+    <div class="box">① 19站选择波束</div>
+    <div class="box">② 构造方向图与传播路径</div>
+    <div class="box">③ 距离—多普勒处理</div>
+    <div class="box">④ 功率与SINR分解</div>
+    <div class="box">⑤ 计算检测概率</div>
+    <div class="box">⑥ 随机采样检测事件</div>
+    <div class="box safe">⑦ 聚合有限测量</div>
+    <div class="box safe">⑧ 写入Actor观测</div>
+  </div>
+  <h2>SINR分母</h2>
+  <p><code>本站其他目标泄漏 + 邻站直达干扰 + 双基地干扰 + 相位噪声泄漏 + 热噪声</code></p>
+  <h2>Actor最终得到</h2>
+  <p class="box safe">逐站检测数量、新检测数量、已检测目标平均/最大测量SINR、逐站平均IoT。</p>
+  <h2>Actor绝不能得到</h2>
+  <p class="box hidden">目标级真实SINR、目标编号、目标坐标、负责基站、未检测目标的检测概率。</p>
+  <p>主要依据：<a href="../docs/environment/BLIND_SEARCH_SPEC.md">盲扫环境权威规格第7～10节</a>。</p>
+</body>
+</html>

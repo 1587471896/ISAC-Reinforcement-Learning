@@ -1,12 +1,25 @@
 # Multi-Agent Reinforcement Learning for Cooperative ISAC Scanning
 
+> 当前发布快照：V9 MAPPO + Recurrent DCG reflection/residual v2，包含截至2026-09-07的R6性能及逐组日志更新。以下早期项目介绍保留作历史参考。最新入口、部署和限制以 [最新交接说明](docs/HANDOFF_LATEST.md) 为准。
+
 本项目研究多基站毫米波 ISAC（Integrated Sensing and Communication，通感一体化）协同扫描，包含 COMA 与 MAPPO 两类多智能体强化学习实现。
+
+## 当前开发方向
+
+仓库正在保留现有“有位置先验”实验版本的同时，设计独立的 19 站无先验持续扫描环境。开始修改前请先阅读：
+
+- [项目当前状态](docs/CURRENT_STATE.md)
+- [无先验扫描环境规格](docs/environment/BLIND_SEARCH_SPEC.md)
+- [项目术语](CONTEXT.md)
+- [Git版本管理约定](docs/GIT_WORKFLOW.md)
+
+当前 `src/rl/ISAC19_mmWave_*` 核心文件仍属于有位置先验基线，新规格尚未实现。
 
 ## 主要场景
 
 - 四基站 COMA 基线与增强观测版本。
 - 19 站蜂窝拓扑：中心站、第一圈 6 站、第二圈 12 站。
-- 每个基站负责自身当前扇区内的目标，目标绑定唯一服务基站。
+- 当前代码在生成时为目标绑定唯一服务基站；新无先验规格改为隐藏的动态空间责任区。
 - 16H x 8V 二维 DFT 波束码本，共 128 个候选波束。
 - 支持 light / medium / heavy 三种目标负载。
 - 统计最小 SINR、平均 SINR、5% 分位 SINR、目标发现率与 IoT。

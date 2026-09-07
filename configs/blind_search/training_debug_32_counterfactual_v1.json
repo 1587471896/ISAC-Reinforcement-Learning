@@ -1,0 +1,31 @@
+{
+  "profile_id": "blind-search-debug-32-counterfactual-v1",
+  "status": "debug",
+  "feedback_mode": "physical",
+  "scenes": 2,
+  "seed": 20260731,
+  "initial_target_count": 32,
+  "device": "cuda",
+  "physics_device": "cuda",
+  "mappo": {
+    "hidden_dim": 128,
+    "ppo_epochs": 2,
+    "minibatch_size": 512,
+    "local_advantage_weight": 0.5,
+    "team_advantage_weight": 0.5,
+    "counterfactual_advantage_weight": 0.5,
+    "counterfactual_warmup_updates": 8,
+    "counterfactual_ramp_updates": 16
+  },
+  "validation": {
+    "interval_scenes": 1,
+    "seeds": [20261731, 20261732, 20261733, 20261734, 20261735],
+    "slots": 16
+  },
+  "assumptions": {
+    "purpose": "验证 MAPPO 与 COMA 风格反事实 advantage 的训练、日志、验证和断点链路，不用于报告正式性能。",
+    "counterfactual_credit": "使用动作条件集中 Critic，在固定其他 18 站动作时对单站 149 个波束按行为策略求边际基线。",
+    "advantage_mixture": "前 8 次更新只训练反事实 Critic，随后 16 次更新把反事实权重从 0 线性升至 0.5。",
+    "information_boundary": "反事实 Critic 只读取 rollout 中的联合 Actor 可见观测和联合动作；Actor 输入不变。"
+  }
+}

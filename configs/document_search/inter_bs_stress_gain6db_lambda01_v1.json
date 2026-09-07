@@ -1,0 +1,35 @@
+{
+  "experiment_id": "document-search-inter-bs-stress-gain6db-lambda01-v1",
+  "status": "experimental-stress-test",
+  "scenario_profile": "random-1095-train",
+  "bandwidth_hz": 200000000.0,
+  "detection_mode": "multi-station-fusion",
+  "inter_bs_interference_gain_db": 6.0,
+  "inter_bs_interference_power_scale": 3.9810717055349722,
+  "interference_penalty_weight": 0.1,
+  "interference_tail_fraction": 0.05,
+  "scaled_components": [
+    "direct_interference_power_w",
+    "bistatic_interference_power_w"
+  ],
+  "unchanged_components": [
+    "signal_power_w",
+    "self_interference_power_w",
+    "phase_noise_interference_power_w",
+    "thermal_noise_power_w"
+  ],
+  "detector": "保留当前P_FA=1e-6非中心卡方Pd与伯努利检测器",
+  "probe_seed": 20260807,
+  "probe_beams": [0, 1, 2, 3, 4, 5, 6, 7],
+  "probe_result": {
+    "baseline_unique_detection_count": 228,
+    "stress_unique_detection_count": 225,
+    "detection_retention": 0.9868421052631579,
+    "baseline_pd_tail_mean": 0.039462000131607056,
+    "stress_pd_tail_mean": 0.05219774693250656,
+    "pd_tail_relative_increase": 0.3227121397569928,
+    "stress_penalty_mean": 0.005219774786382914
+  },
+  "interpretation": "仅用于验证MAPPO能否学习干扰规避，不代表已校准的真实站间干扰强度。",
+  "comparison_requirement": "必须与0 dB、lambda=0和原lambda=0.03实验分目录保存，并在未见seed上配对评价。"
+}

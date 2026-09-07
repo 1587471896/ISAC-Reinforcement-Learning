@@ -1,0 +1,49 @@
+{
+  "profile_id": "document-search-400MHz-2us-v3-eirp70",
+  "status": "experimental-reference",
+  "source": "20260804-场景二次梳理.docx 与当前 Python 距离-多普勒模型的组合假设",
+  "system": {
+    "carrier_frequency_hz": 26000000000.0,
+    "bandwidth_hz": 400000000.0,
+    "array_horizontal": 32,
+    "array_vertical": 16,
+    "coherent_pulses": 32,
+    "pulse_repetition_interval_s": 0.000625
+  },
+  "transmit": {
+    "source_power_w": 1.0,
+    "chain_gain_db": 0.0,
+    "array_peak_gain_db": 40.0,
+    "max_eirp_dbm": 70.0,
+    "interpretation": "阵列端口总功率为1 W；40 dBi已包含发射阵列最大增益，由绝对Tx方向图形成70 dBm最大EIRP，不再额外乘40 dB链增益"
+  },
+  "target": {
+    "radar_cross_section_m2": 0.01,
+    "fluctuation_model": "none"
+  },
+  "waveform": {
+    "chirp_duration_s": 0.000002,
+    "fast_time_samples": 256,
+    "range_window": "rectangular",
+    "doppler_window": "rectangular"
+  },
+  "noise": {
+    "psd_dbm_per_mhz": -105.0,
+    "fast_time_processing_gain": "bandwidth_hz * chirp_duration_s",
+    "slow_time_processing_gain": "coherent_pulses"
+  },
+  "path_extra_loss": {
+    "self": 1.0,
+    "direct": 1.0,
+    "bistatic": 1.0
+  },
+  "iot_floor_db": -200.0,
+  "assumptions": {
+    "waveform": "78.125 us是每个波束的资源子时隙，实际LFM发射脉宽由用户确认为2 us。",
+    "fast_time_samples": "256点仅用于当前解析模糊函数和相位噪声泄漏的计算代理，不表示对400 MHz、2 us波形进行奈奎斯特全采样。",
+    "transmit_power": "1 W为阵列前端口功率；40 dB是含阵列增益的天线峰值，峰值EIRP为70 dBm。",
+    "radar_cross_section": "目标RCS固定0.01 m²，不含Swerling起伏。",
+    "noise_budget": "沿用-105 dBm/MHz输入噪声谱密度和BT×32处理增益。",
+    "interference": "继续采用当前Python模型中各干扰功率独立相加的定义。"
+  }
+}

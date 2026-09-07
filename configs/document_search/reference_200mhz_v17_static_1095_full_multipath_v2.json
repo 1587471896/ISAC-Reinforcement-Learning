@@ -1,0 +1,67 @@
+{
+  "profile_id": "document-search-200MHz-v17-static-1095-v5-range1000-port320w-full-multipath-v2",
+  "status": "experimental-full-multipath",
+  "source": "Full_Multipath_Model_20260830 的完整多径结构迁移到当前Python 200 MHz/320 W场景",
+  "system": {
+    "carrier_frequency_hz": 26000000000.0,
+    "bandwidth_hz": 200000000.0,
+    "array_horizontal": 32,
+    "array_vertical": 16,
+    "coherent_pulses": 32,
+    "pulse_repetition_interval_s": 0.000625
+  },
+  "transmit": {
+    "source_power_w": 320.0,
+    "chain_gain_db": 0.0,
+    "array_peak_gain_db": 34.09269960975831,
+    "max_eirp_dbm": 89.14419939295738,
+    "interpretation": "保留当前阵列端口总功率320 W和方法一34.0927 dBi峰值阵列增益；不照搬MATLAB新模型的1000 W"
+  },
+  "target": {
+    "radar_cross_section_m2": 0.01,
+    "fluctuation_model": "none"
+  },
+  "waveform": {
+    "chirp_duration_s": 0.000002,
+    "fast_time_samples": 256,
+    "range_window": "rectangular",
+    "doppler_window": "rectangular"
+  },
+  "noise": {
+    "psd_dbm_per_mhz": -105.0,
+    "fast_time_processing_gain": "bandwidth_hz * chirp_duration_s",
+    "slow_time_processing_gain": "coherent_pulses"
+  },
+  "path_extra_loss": {
+    "self": 1.0,
+    "direct": 1.0,
+    "bistatic": 1.0
+  },
+  "diffuse_multipath": {
+    "enabled": true,
+    "seed": 20260825,
+    "tap_oversample": 4,
+    "target_return": {
+      "eta_db": 0.0,
+      "reference_eq_range_m": 200.0,
+      "reference_power_db": -20.0,
+      "tail_halfspan_eq_range_m": 300.0
+    },
+    "direct_path": {
+      "eta_db": 0.0,
+      "reference_eq_range_m": 200.0,
+      "reference_power_db": -20.0,
+      "tail_halfspan_eq_range_m": 300.0
+    }
+  },
+  "iot_floor_db": -200.0,
+  "assumptions": {
+    "scenario": "保留当前1095目标与19站几何、300至1000 m检测范围。",
+    "waveform": "保留当前各站相同200 MHz、2 us LFM和32脉冲相干积累。",
+    "multipath": "本站单基地目标回波、邻站直达波和邻站双基地目标回波均叠加双边弥散延迟尾迹；目标型路径共享统计实现，直达路径使用共享环境实现以控制训练显存。",
+    "diffuse_power": "eta=0 dB表示双边弥散抽头总平均功率等于对应确定父路径功率；200 m处PDP相对中心为-20 dB，两侧截断到300 m。",
+    "detector": "保留当前P_FA=1e-6非中心卡方概率检测器，不改为MATLAB CA-CFAR。",
+    "transmit_power": "保留320 W端口功率、34.0927 dBi峰值阵列增益和89.1442 dBm峰值EIRP。",
+    "noise_budget": "保留-105 dBm/MHz输入噪声谱密度和BT乘32处理增益。"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "profile_id": "blind-search-formal-608-v1",
+  "status": "experimental-formal",
+  "feedback_mode": "physical",
+  "scenes": 100,
+  "seed": 20260731,
+  "initial_target_count": 608,
+  "device": "cuda",
+  "physics_device": "cuda",
+  "mappo": {
+    "hidden_dim": 256,
+    "ppo_epochs": 4,
+    "minibatch_size": 512,
+    "local_advantage_weight": 0.5,
+    "team_advantage_weight": 0.5
+  },
+  "validation": {
+    "interval_scenes": 5,
+    "seeds": [20261731, 20261732, 20261733, 20261734, 20261735],
+    "slots": 64
+  },
+  "assumptions": {
+    "purpose": "608 目标长程训练候选配置；物理参数和奖励权重确认前仍属于实验配置。",
+    "scene_semantics": "每场景 512 时隙，每 64 时隙更新一次，八个窗口后才生成新场景。",
+    "validation_metric": "暂用独立场景 64 时隙新发现比例；若随机基线饱和，应改用更早时隙或首次发现时间指标。",
+    "credit_assignment": "暂时冻结逐站与团队 advantage 权重为 0.5/0.5，后续再做多 seed 消融。"
+  }
+}

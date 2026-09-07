@@ -95,11 +95,17 @@ class ISAC19Constants:
         self.tx_power_w = 10.0
         self.array_h = 16
         self.array_v = 8
+        self.element_spacing_wavelength = 0.5
+        self.antenna_model = "ideal_array"  # ideal_array / element_pattern
+        self.element_pattern_power = 1.5
+        self.back_lobe_attenuation_db = 30.0
         self.azimuth_grid_deg = np.linspace(-60.0, 60.0, self.array_h)
         self.elevation_grid_deg = np.linspace(0.0, 60.0, self.array_v)
         self.codebook = self._build_codebook()
+        self.codebook_weights = self._build_dft_codebook_weights()
         self.W = len(self.codebook)
         self.action_dim = self.W
+        self.action_mask_top_k = {"light": 12, "medium": 24, "heavy": 32}
 
         self.num_sectors = 3
         self.sector_width_deg = 120.0
@@ -113,12 +119,17 @@ class ISAC19Constants:
         self.max_targets_per_bs = 64
         self.target_range_min = 150.0
         self.target_range_max = 1000.0
-        self.target_height_min = 1.5
-        self.target_height_max = 80.0
+        # 目标高度按服务基站的相对高度生成，确保目标始终位于基站上方。
+        self.target_height_above_bs_min = 5.0
+        self.target_height_above_bs_max = 55.0
         self.radar_cross_section = 1.0
 
-        self.sinr_discovery_threshold_db = -60.0
+        # 当前模型使用单次扫描时隙的接收功率SINR，尚未显式加入脉冲压缩或相干积累增益。
+        # 在真实近似单元方向图、150~1000 m目标范围下，-30 dB可使约75%的目标在
+        # 无干扰且最佳DFT波束对准时具备可达性，兼顾训练反馈和检测要求。
+        self.sinr_discovery_threshold_db = -30.0
         self.sinr_discovery_threshold = 10 ** (self.sinr_discovery_threshold_db / 10)
+        self.soft_detection_temperature_db = 4.0
         self.iot_limit_db = 6.0
         self.iot_limit = 10 ** (self.iot_limit_db / 10)
         self.reference_sinr = 1.0
@@ -126,11 +137,102 @@ class ISAC19Constants:
         self.base_stations = self._build_19_site_topology()
 
     def _build_codebook(self) -> List[Tuple[float, float]]:
+        """建立128个二维扫描方向，动作顺序为俯仰优先、水平角在内层变化。"""
         codebook = []
         for el_deg in self.elevation_grid_deg:
             for az_deg in self.azimuth_grid_deg:
                 codebook.append((np.radians(az_deg), np.radians(el_deg)))
         return codebook
+
+    @staticmethod
+    def _direction_cosines(azimuth: np.ndarray, elevation: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """把方位角/俯仰角转换为水平和垂直阵元轴上的方向余弦。"""
+        u_h = np.cos(elevation) * np.sin(azimuth)
+        u_v = np.sin(elevation)
+        return u_h, u_v
+
+    def steering_vector(self, azimuth: float, elevation: float) -> np.ndarray:
+        """返回16H x 8V半波长UPA的单位范数复数导向矢量。"""
+        u_h, u_v = self._direction_cosines(np.asarray(azimuth), np.asarray(elevation))
+        phase_scale = 2.0 * np.pi * self.element_spacing_wavelength
+        horizontal = np.exp(1j * phase_scale * np.arange(self.array_h) * u_h) / np.sqrt(self.array_h)
+        vertical = np.exp(1j * phase_scale * np.arange(self.array_v) * u_v) / np.sqrt(self.array_v)
+        return np.kron(vertical, horizontal).astype(np.complex128)
+
+    def _build_dft_codebook_weights(self) -> np.ndarray:
+        """用量化扫描方向的UPA导向矢量生成二维相移（DFT）码本。"""
+        return np.stack([
+            self.steering_vector(azimuth, elevation)
+            for azimuth, elevation in self.codebook
+        ])
+
+    def dft_beam_gain(
+        self,
+        beam_azimuth: np.ndarray,
+        beam_elevation: np.ndarray,
+        direction_azimuth: np.ndarray,
+        direction_elevation: np.ndarray,
+    ) -> np.ndarray:
+        """计算 N|w^H a|^2；使用阵列因子闭式表达式避免重复构造复数矢量。"""
+        beam_u_h, beam_u_v = self._direction_cosines(beam_azimuth, beam_elevation)
+        direction_u_h, direction_u_v = self._direction_cosines(direction_azimuth, direction_elevation)
+        delta_h = direction_u_h - beam_u_h
+        delta_v = direction_u_v - beam_u_v
+
+        spacing = self.element_spacing_wavelength
+        gain_h = np.square(
+            np.sinc(self.array_h * spacing * delta_h) / np.sinc(spacing * delta_h)
+        )
+        gain_v = np.square(
+            np.sinc(self.array_v * spacing * delta_v) / np.sinc(spacing * delta_v)
+        )
+        gain = (self.array_h * self.array_v) * gain_h * gain_v
+        return np.maximum(np.real(gain), 1e-12)
+
+    def element_pattern_gain(
+        self,
+        direction_azimuth: np.ndarray,
+        direction_elevation: np.ndarray,
+    ) -> np.ndarray:
+        """简化单元方向图：前向余弦方向性 + 背向额外衰减。
+
+        当前DFT码本仍由阵列因子决定；这个函数只描述单个阵元/阵面本身更偏向前方辐射。
+        因此 total_gain = array_factor_gain * element_pattern_gain。
+        """
+        # 使用|cos(az)|描述前后半空间的基础形状，再对后半空间施加有限背瓣衰减。
+        # 不能先把后向cos截断为0，否则30 dB配置会退化成数值下限，产生不现实的120 dB抑制。
+        pattern_shape = (
+            np.abs(np.cos(direction_azimuth)) ** self.element_pattern_power
+            * np.maximum(np.cos(direction_elevation), 0.0) ** self.element_pattern_power
+        )
+        back_atten = 10 ** (-self.back_lobe_attenuation_db / 10.0)
+        is_back = np.abs(direction_azimuth) > (np.pi / 2.0)
+        gain = np.where(is_back, pattern_shape * back_atten, pattern_shape)
+        return np.maximum(np.real(gain), 1e-12)
+
+    def antenna_gain(
+        self,
+        beam_azimuth: np.ndarray,
+        beam_elevation: np.ndarray,
+        direction_azimuth: np.ndarray,
+        direction_elevation: np.ndarray,
+    ) -> np.ndarray:
+        """按配置返回天线总增益。
+
+        ideal_array: 只使用理想DFT阵列因子，保留前后镜像。
+        element_pattern: 在DFT阵列因子上乘简化单元方向图，压低背瓣。
+        """
+        array_gain = self.dft_beam_gain(
+            beam_azimuth,
+            beam_elevation,
+            direction_azimuth,
+            direction_elevation,
+        )
+        if self.antenna_model == "ideal_array":
+            return array_gain
+        if self.antenna_model == "element_pattern":
+            return array_gain * self.element_pattern_gain(direction_azimuth, direction_elevation)
+        raise ValueError(f"未知天线模型: {self.antenna_model}")
 
     def _build_19_site_topology(self) -> np.ndarray:
         coords = []
@@ -168,6 +270,7 @@ class ISAC19Environment:
         self.current_slot = 0
         self.previous_actions = np.full(self.constants.J, -1, dtype=np.int64)
         self.discovered_targets = None
+        self.best_target_sinr = None
         self.targets = None
         self.serving_bs = None
         self.target_features_by_agent = None
@@ -182,6 +285,7 @@ class ISAC19Environment:
         self._generate_targets()
         self._precompute_target_geometry()
         self.discovered_targets = np.zeros(len(self.targets), dtype=bool)
+        self.best_target_sinr = np.zeros(len(self.targets), dtype=np.float64)
         return self._get_global_state()
 
     def _generate_targets(self):
@@ -199,12 +303,13 @@ class ISAC19Environment:
             self.constants.target_range_max,
             size=len(serving_bs),
         )
-        heights = np.random.uniform(
-            self.constants.target_height_min,
-            self.constants.target_height_max,
+        height_above_bs = np.random.uniform(
+            self.constants.target_height_above_bs_min,
+            self.constants.target_height_above_bs_max,
             size=len(serving_bs),
         )
         bs_xy = self.constants.base_stations[serving_bs, :2]
+        heights = self.constants.base_stations[serving_bs, 2] + height_above_bs
         az = sector_boresight + rel_az
         x = bs_xy[:, 0] + ranges * np.cos(az)
         y = bs_xy[:, 1] + ranges * np.sin(az)
@@ -232,22 +337,24 @@ class ISAC19Environment:
         self.bs_azimuth = np.arctan2(bs_diff[:, :, 1], bs_diff[:, :, 0])
         self.bs_elevation = np.arctan2(bs_diff[:, :, 2], np.maximum(bs_horizontal, 1e-9))
 
-    def _absolute_beam_angles(self, agent_id: int, action: int) -> Tuple[float, float]:
-        rel_az, el = self.constants.codebook[int(action)]
-        sector_boresight = np.radians(self.constants.sector_boresights_deg[self.constants.current_sector])
-        return sector_boresight + rel_az, el
-
-    def _array_gain(self, az_error: np.ndarray, el_error: np.ndarray) -> np.ndarray:
-        n_h = self.constants.array_h
-        n_v = self.constants.array_v
-        x_h = np.pi * np.sin(az_error)
-        x_v = np.pi * np.sin(el_error)
-        gain_h = (np.sin(n_h * x_h / 2) / (n_h * np.sin(x_h / 2) + 1e-12)) ** 2
-        gain_v = (np.sin(n_v * x_v / 2) / (n_v * np.sin(x_v / 2) + 1e-12)) ** 2
-        gain = gain_h * gain_v * (n_h * n_v)
-        gain = np.where(np.abs(x_h) < 1e-9, n_h, gain)
-        gain = np.maximum(gain, 1e-4)
-        return gain
+    def _array_gain(
+        self,
+        beam_azimuth: np.ndarray,
+        beam_elevation: np.ndarray,
+        absolute_direction_azimuth: np.ndarray,
+        direction_elevation: np.ndarray,
+    ) -> np.ndarray:
+        """按当前扇区坐标计算二维DFT码字对给定方向的阵列功率增益。"""
+        sector_boresight = np.radians(
+            self.constants.sector_boresights_deg[self.constants.current_sector]
+        )
+        relative_direction_azimuth = wrap_angle(absolute_direction_azimuth - sector_boresight)
+        return self.constants.antenna_gain(
+            beam_azimuth,
+            beam_elevation,
+            relative_direction_azimuth,
+            direction_elevation,
+        )
 
     def evaluate_joint_actions(self, actions: Dict[int, int]) -> Dict:
         J = self.constants.J
@@ -255,13 +362,16 @@ class ISAC19Environment:
         beam_az = np.zeros(J, dtype=np.float64)
         beam_el = np.zeros(J, dtype=np.float64)
         for j in range(J):
-            beam_az[j], beam_el[j] = self._absolute_beam_angles(j, actions[j])
+            beam_az[j], beam_el[j] = self.constants.codebook[int(actions[j])]
 
         target_gain = np.zeros((J, Q), dtype=np.float64)
         for j in range(J):
-            az_err = wrap_angle(self.bs_target_azimuth[j] - beam_az[j])
-            el_err = self.bs_target_elevation[j] - beam_el[j]
-            target_gain[j] = self._array_gain(az_err, el_err)
+            target_gain[j] = self._array_gain(
+                beam_az[j],
+                beam_el[j],
+                self.bs_target_azimuth[j],
+                self.bs_target_elevation[j],
+            )
 
         lam = self.constants.wavelength
         pt = self.constants.tx_power_w
@@ -278,19 +388,24 @@ class ISAC19Environment:
 
         direct_interference = np.zeros((J, Q), dtype=np.float64)
         echo_interference = np.zeros((J, Q), dtype=np.float64)
-        receiver_interference = np.zeros(J, dtype=np.float64)
+        receiver_direct_interference = np.zeros(J, dtype=np.float64)
+        receiver_echo_interference = np.zeros(J, dtype=np.float64)
 
         for m in range(J):
             for j in range(J):
                 if m == j:
                     continue
                 tx_gain_to_bs = self._array_gain(
-                    wrap_angle(self.bs_azimuth[m, j] - beam_az[m]),
-                    self.bs_elevation[m, j] - beam_el[m],
+                    beam_az[m],
+                    beam_el[m],
+                    self.bs_azimuth[m, j],
+                    self.bs_elevation[m, j],
                 )
                 rx_gain_from_m = self._array_gain(
-                    wrap_angle(self.bs_azimuth[j, m] - beam_az[j]),
-                    self.bs_elevation[j, m] - beam_el[j],
+                    beam_az[j],
+                    beam_el[j],
+                    self.bs_azimuth[j, m],
+                    self.bs_elevation[j, m],
                 )
                 dpi = (
                     pt
@@ -299,7 +414,7 @@ class ISAC19Environment:
                     * (lam / (4 * np.pi * max(self.bs_distance[m, j], 1.0))) ** 2
                 )
                 direct_interference[j, :] += dpi
-                receiver_interference[j] += dpi
+                receiver_direct_interference[j] += dpi
 
                 echo = (
                     pt
@@ -312,8 +427,9 @@ class ISAC19Environment:
                                     * (self.bs_target_distance[j] ** 2), 1e-18))
                 )
                 echo_interference[j] += echo
-                receiver_interference[j] += float(np.sum(echo))
+                receiver_echo_interference[j] += float(np.sum(echo))
 
+        receiver_interference = receiver_direct_interference + receiver_echo_interference
         sinr_by_agent_target = signal / (direct_interference + echo_interference + noise)
         target_indices = np.arange(Q)
         serving_sinr = sinr_by_agent_target[self.serving_bs, target_indices]
@@ -326,6 +442,11 @@ class ISAC19Environment:
             "serving_bs": self.serving_bs.copy(),
             "targets_per_bs": np.bincount(self.serving_bs, minlength=self.constants.J),
             "discovered_now": discovered_now,
+            "direct_interference_by_agent_target": direct_interference,
+            "echo_interference_by_agent_target": echo_interference,
+            "receiver_direct_interference": receiver_direct_interference,
+            "receiver_echo_interference": receiver_echo_interference,
+            "receiver_total_interference": receiver_interference,
             "iot_by_agent": iot_by_agent,
             "system_iot": float(np.mean(iot_by_agent)),
             "avg_sinr": float(np.mean(serving_sinr)),
@@ -333,19 +454,71 @@ class ISAC19Environment:
             "p5_sinr": float(np.percentile(serving_sinr, 5)) if Q > 0 else 0.0,
         }
 
+    def _soft_detection_scores(self, target_sinr: np.ndarray) -> np.ndarray:
+        """把硬SINR门限平滑为[0,1]接近度，使门限以下的改善也能形成奖励。"""
+        sinr_db = 10.0 * np.log10(np.maximum(np.asarray(target_sinr), 1e-12))
+        scaled_margin = (
+            sinr_db - self.constants.sinr_discovery_threshold_db
+        ) / self.constants.soft_detection_temperature_db
+        scaled_margin = np.clip(scaled_margin, -60.0, 60.0)
+        return 1.0 / (1.0 + np.exp(-scaled_margin))
+
+    def _update_detection_progress(
+        self,
+        target_sinr: np.ndarray,
+        discovered_now: np.ndarray,
+    ) -> Dict:
+        """更新累计发现状态，并区分首次发现与重复照射。"""
+        previous_soft_rate = float(np.mean(self._soft_detection_scores(self.best_target_sinr)))
+        newly_discovered = np.asarray(discovered_now, dtype=bool) & ~self.discovered_targets
+
+        self.discovered_targets |= np.asarray(discovered_now, dtype=bool)
+        self.best_target_sinr = np.maximum(self.best_target_sinr, np.asarray(target_sinr))
+
+        soft_rate = float(np.mean(self._soft_detection_scores(self.best_target_sinr)))
+        return {
+            "newly_discovered": newly_discovered,
+            "new_discovery_rate": float(np.mean(newly_discovered)),
+            "soft_discovery_rate": soft_rate,
+            "soft_discovery_progress": max(0.0, soft_rate - previous_soft_rate),
+        }
+
     def _reward(self, metrics: Dict) -> float:
         discovered_rate = float(np.mean(self.discovered_targets))
-        step_discovery = float(np.mean(metrics["discovered_now"]))
-        min_sinr_term = np.clip(np.log10(metrics["min_sinr"] + 1e-12), -6.0, 3.0)
-        avg_sinr_term = np.clip(np.log10(metrics["avg_sinr"] + 1e-12), -6.0, 3.0)
+        threshold_db = self.constants.sinr_discovery_threshold_db
+        p5_db = 10.0 * np.log10(metrics["p5_sinr"] + 1e-12)
+        avg_db = 10.0 * np.log10(metrics["avg_sinr"] + 1e-12)
+        p5_margin = np.clip((p5_db - threshold_db) / 20.0, -2.0, 2.0)
+        avg_margin = np.clip((avg_db - threshold_db) / 20.0, -2.0, 2.0)
         iot_penalty = max(0.0, np.log10(metrics["system_iot"] / self.constants.iot_limit + 1e-12))
-        reward = 2.5 * step_discovery + 3.0 * discovered_rate + 0.25 * min_sinr_term + 0.1 * avg_sinr_term - 1.5 * iot_penalty
+        reward = (
+            6.0 * metrics["new_discovery_rate"]
+            + 3.0 * metrics["soft_discovery_progress"]
+            + 1.5 * metrics["soft_discovery_rate"]
+            + 1.5 * discovered_rate
+            + 0.5 * p5_margin
+            + 0.25 * avg_margin
+            - 1.0 * iot_penalty
+        )
         return float(np.clip(reward, -5.0, 5.0))
 
     def step(self, actions: Dict[int, int], timestep: int) -> Tuple[Dict, float, bool, Dict]:
         self.current_slot = timestep
         metrics = self.evaluate_joint_actions(actions)
-        self.discovered_targets |= metrics["discovered_now"]
+        metrics.update(self._update_detection_progress(
+            metrics["target_sinr"],
+            metrics["discovered_now"],
+        ))
+        cumulative_metrics = {
+            "avg_sinr": float(np.mean(self.best_target_sinr)),
+            "min_sinr": float(np.min(self.best_target_sinr)) if len(self.best_target_sinr) > 0 else 0.0,
+            "p5_sinr": float(np.percentile(self.best_target_sinr, 5)) if len(self.best_target_sinr) > 0 else 0.0,
+            "best_target_sinr": self.best_target_sinr.copy(),
+            "instant_avg_sinr": metrics["avg_sinr"],
+            "instant_min_sinr": metrics["min_sinr"],
+            "instant_p5_sinr": metrics["p5_sinr"],
+        }
+        metrics.update(cumulative_metrics)
         reward = self._reward(metrics)
         self.previous_actions = np.array([actions[j] for j in range(self.constants.J)], dtype=np.int64)
         done = timestep >= self.constants.slots_per_episode - 1
@@ -366,6 +539,7 @@ class ISAC19Environment:
             "serving_bs": self.serving_bs.copy(),
             "targets_per_bs": np.bincount(self.serving_bs, minlength=self.constants.J),
             "discovered_targets": self.discovered_targets.copy() if self.discovered_targets is not None else None,
+            "best_target_sinr": self.best_target_sinr.copy() if self.best_target_sinr is not None else None,
             "load_mode": self.load_mode,
         }
 
@@ -445,7 +619,55 @@ class StateEncoder:
         return np.asarray(features, dtype=np.float32)
 
     def get_action_mask(self, j: int, global_state: Dict) -> np.ndarray:
-        return np.ones(self.constants.W, dtype=np.float32)
+        targets = global_state["targets"]
+        serving_bs = global_state["serving_bs"]
+        discovered = global_state.get("discovered_targets")
+        local_indices = np.flatnonzero(serving_bs == j)
+        if discovered is not None:
+            pending_indices = local_indices[~discovered[local_indices]]
+            if len(pending_indices) > 0:
+                local_indices = pending_indices
+        if len(local_indices) == 0:
+            return np.ones(self.constants.W, dtype=np.float32)
+
+        local_targets = targets[local_indices]
+        bs_pos = self.constants.base_stations[j]
+        diff = local_targets - bs_pos
+        horizontal = np.linalg.norm(diff[:, :2], axis=1)
+        target_az = wrap_angle(np.arctan2(diff[:, 1], diff[:, 0]))
+        sector_boresight = np.radians(self.constants.sector_boresights_deg[self.constants.current_sector])
+        target_rel_az = wrap_angle(target_az - sector_boresight)
+        target_el = np.arctan2(diff[:, 2], np.maximum(horizontal, 1e-9))
+
+        beam_angles = np.asarray(self.constants.codebook, dtype=np.float64)
+        gains = self.constants.antenna_gain(
+            beam_angles[:, 0, None],
+            beam_angles[:, 1, None],
+            target_rel_az[None, :],
+            target_el[None, :],
+        )
+
+        # 远距离及历史最佳SINR较低的目标获得更高权重，避免mask只偏向容易覆盖的近目标。
+        target_weights = 1.0 + np.clip(horizontal / self.constants.target_range_max, 0.0, 1.0)
+        best_target_sinr = global_state.get("best_target_sinr")
+        if best_target_sinr is not None:
+            best_db = 10.0 * np.log10(np.maximum(best_target_sinr[local_indices], 1e-12))
+            weakness = 1.0 + np.clip(
+                (self.constants.sinr_discovery_threshold_db - best_db) / 40.0,
+                0.0,
+                2.0,
+            )
+            target_weights *= weakness
+
+        scores = gains @ target_weights
+        top_k = min(
+            self.constants.action_mask_top_k.get(global_state.get("load_mode", "medium"), 24),
+            self.constants.W,
+        )
+        selected_actions = np.argpartition(scores, -top_k)[-top_k:]
+        mask = np.zeros(self.constants.W, dtype=np.float32)
+        mask[selected_actions] = 1.0
+        return mask
 
 
 class ActorNetwork(nn.Module):
@@ -548,8 +770,9 @@ class CTDETrainer:
 
         self.gamma = 0.99
         self.update_counter = 0
-        self.num_rounds = 1
-        self.episodes_per_agent = 500
+        # 19智能体、128动作场景下500个episode仅适合冒烟测试；按轮验证共训练3000个episode。
+        self.num_rounds = 3
+        self.episodes_per_agent = 1000
         self.log_interval = 100
         self.validation_episodes = 50
         self.restore_best_model = True
@@ -798,6 +1021,22 @@ class CTDETrainer:
                 "state_dim": self.agents[0].state_dim,
                 "fc": self.constants.fc,
                 "bandwidth": self.constants.bandwidth,
+                "array_shape": [self.constants.array_h, self.constants.array_v],
+                "element_spacing_wavelength": self.constants.element_spacing_wavelength,
+                "antenna_model": self.constants.antenna_model,
+                "element_pattern_power": self.constants.element_pattern_power,
+                "back_lobe_attenuation_db": self.constants.back_lobe_attenuation_db,
+                "beam_codebook": "2d_dft_phase_only",
+                "azimuth_grid_deg": self.constants.azimuth_grid_deg.tolist(),
+                "elevation_grid_deg": self.constants.elevation_grid_deg.tolist(),
+                "target_height_above_bs_m": [
+                    self.constants.target_height_above_bs_min,
+                    self.constants.target_height_above_bs_max,
+                ],
+                "action_mask_top_k": self.constants.action_mask_top_k,
+                "discovery_threshold_db": self.constants.sinr_discovery_threshold_db,
+                "soft_detection_temperature_db": self.constants.soft_detection_temperature_db,
+                "reward_mode": "first_discovery_soft_progress_p5_margin_iot",
                 "load_mode": self.constants.load_mode,
                 "targets_per_bs": self.constants.targets_per_sector[self.constants.load_mode],
                 "total_targets": self.constants.targets_per_sector[self.constants.load_mode] * self.constants.J,
@@ -942,6 +1181,7 @@ def run_experiment(use_fixed_seed: bool = False, base_seed: int = 42,
     print(f"带宽: {constants.bandwidth/1e6:.0f} MHz")
     print(f"阵列: {constants.array_h}H x {constants.array_v}V")
     print(f"动作数: {constants.W}")
+    print(f"发现门限: {constants.sinr_discovery_threshold_db:.1f} dB")
     per_bs_targets = constants.targets_per_sector[load_mode]
     print(f"目标负载: {load_mode} ({per_bs_targets} targets/BS/sector, total {per_bs_targets * constants.J})")
     trainer = CTDETrainer(constants, use_fixed_seed=use_fixed_seed, base_seed=base_seed,

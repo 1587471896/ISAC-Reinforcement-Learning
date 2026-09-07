@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>无先验盲扫术语速查</title>
+  <style>
+    body { max-width: 900px; margin: 40px auto; padding: 0 24px; color: #172033; font: 17px/1.7 system-ui, sans-serif; }
+    h1 { font-size: 30px; } h2 { margin-top: 30px; color: #174ea6; }
+    dt { font-weight: 700; margin-top: 16px; } dd { margin-left: 0; color: #3e4a61; }
+    .note { padding: 14px 18px; background: #eef5ff; border-left: 4px solid #3976d3; }
+    @media print { body { margin: 0 auto; } }
+  </style>
+</head>
+<body>
+  <h1>19 站无先验盲扫术语速查</h1>
+  <p class="note">核心边界：Actor 像真实执行设备一样，只看扫描历史和测量反馈；环境内部知道目标真值，但不能泄漏给 Actor。</p>
+  <dl>
+    <dt>Actor</dt><dd>每个基站的“选波束决策器”。19 站共享同一套网络参数，但各自依据本站观测执行。</dd>
+    <dt>Critic</dt><dd>训练阶段的“教练”。可读取联合观测来估计价值，执行部署时不需要。</dd>
+    <dt>动作</dt><dd>一个基站从 149 个有效二维 DFT 波束中选出的波束编号。</dd>
+    <dt>观测</dt><dd>本站位置与扇区、窗口进度、上一动作、已扫描波束、波束新鲜度、检测与测得 SINR 摘要、IoT。</dd>
+    <dt>时隙</dt><dd>一次波束驻留和相参处理，当前约 20 ms。</dd>
+    <dt>Rollout window</dt><dd>连续 64 个时隙的训练数据，结束后进行一次 MAPPO 更新，但物理场景不重置。</dd>
+    <dt>Scene</dt><dd>连续 512 个时隙，即 8 个窗口；目标、扫描记忆和慢变误差在场景内连续。</dd>
+    <dt>空间责任归属</dt><dd>环境按目标当前位置动态指定唯一负责基站，只用于物理计算、奖励归因和离线评价。</dd>
+    <dt>训练特权信息</dt><dd>只允许 Critic 或离线评价使用、执行阶段不可用的信息。绝不能进入 Actor 观测或动作 mask。</dd>
+    <dt>latest.pt / best.pt</dt><dd>前者是最近场景边界断点；后者是独立验证分数最高的断点。</dd>
+  </dl>
+</body>
+</html>

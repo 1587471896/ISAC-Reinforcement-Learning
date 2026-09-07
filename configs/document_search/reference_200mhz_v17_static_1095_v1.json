@@ -1,0 +1,52 @@
+{
+  "profile_id": "document-search-200MHz-v17-static-1095-v4-range1000-port320w-method1",
+  "status": "experimental-debug",
+  "source": "Main_20260807_CFAR_V17_span3.m 的场景参数与当前Python概率检测器的部分组合",
+  "system": {
+    "carrier_frequency_hz": 26000000000.0,
+    "bandwidth_hz": 200000000.0,
+    "array_horizontal": 32,
+    "array_vertical": 16,
+    "coherent_pulses": 32,
+    "pulse_repetition_interval_s": 0.000625
+  },
+  "transmit": {
+    "source_power_w": 320.0,
+    "chain_gain_db": 0.0,
+    "array_peak_gain_db": 34.09269960975831,
+    "max_eirp_dbm": 89.14419939295738,
+    "interpretation": "阵列端口总功率为320 W；峰值阵列增益按方法一由7 dBi单元峰值加10log10(32×16)得到34.0927 dBi；绝对Tx方向图只计入一次阵列增益，最大EIRP为89.1442 dBm"
+  },
+  "target": {
+    "radar_cross_section_m2": 0.01,
+    "fluctuation_model": "none"
+  },
+  "waveform": {
+    "chirp_duration_s": 0.000002,
+    "fast_time_samples": 256,
+    "range_window": "rectangular",
+    "doppler_window": "rectangular"
+  },
+  "noise": {
+    "psd_dbm_per_mhz": -105.0,
+    "fast_time_processing_gain": "bandwidth_hz * chirp_duration_s",
+    "slow_time_processing_gain": "coherent_pulses"
+  },
+  "path_extra_loss": {
+    "self": 1.0,
+    "direct": 1.0,
+    "bistatic": 1.0
+  },
+  "iot_floor_db": -200.0,
+  "assumptions": {
+    "scenario": "1095目标在中心站半径2400 m圆盘内按面积均匀生成；位置在调试阶段固定。",
+    "velocity": "vx和vy独立服从N(0,8^2) m/s，水平速度截断到20 m/s；速度只进入多普勒，不更新位置。",
+    "coverage": "物理检测三维距离限制为300至1000 m；不可覆盖目标保留在场景中。",
+    "waveform": "各站使用相同200 MHz、2 us LFM；78.125 us是资源子时隙。",
+    "detector": "保留当前P_FA=1e-6的非中心卡方Pd与伯努利检测器，不采用V17 CA-CFAR。",
+    "interference": "保留各类干扰功率相加，不采用V17全路径复数相干合成。",
+    "transmit_power": "阵列端口总功率320 W；绝对Tx复合方向图峰值按7 dBi单元峰值加10log10(512)校准至34.0927 dBi，最大方向EIRP为89.1442 dBm；不再额外叠加阵列增益，Rx阵列增益和接收机处理增益继续单独计算。",
+    "radar_cross_section": "目标RCS固定0.01 m²，不含Swerling起伏。",
+    "noise_budget": "沿用-105 dBm/MHz输入噪声谱密度和BT乘32处理增益。"
+  }
+}

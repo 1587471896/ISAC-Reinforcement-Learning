@@ -1,0 +1,19 @@
+{
+  "profile_id": "document-search-suspicious-coverage-observation-v3",
+  "status": "experimental-observation-ablation",
+  "scenario_profile": "random-1095-train",
+  "bandwidth_hz": 200000000.0,
+  "detection_mode": "multi-station-fusion",
+  "suspicious_observation_enabled": true,
+  "suspicious_false_alarm_probability": 0.001,
+  "suspicious_background_cell_count": 64,
+  "suspicious_neighbor_observation_enabled": false,
+  "suspicious_coverage_observation_enabled": true,
+  "suspicious_coverage_samples_per_axis": 5,
+  "coverage_model": "在每个候选波束的标称主覆盖单元内按5×5方向网格取样，由32H×16V DFT码本计算已扫描波束的相对功率响应，形成已扫波束到未扫主覆盖波束的定向耦合矩阵。",
+  "candidate_score": "对同一候选波束采用1-prod_b(1-raw_score[b]*coupling[b,w])累积多次弱响应证据，并把当前周期已扫描波束强制置零。",
+  "actor_visibility": "Actor接收149维原始已扫描弱峰和149维未扫描主覆盖候选分数；不接收目标编号、位置、真实SINR、Pd或干扰类别。",
+  "unchanged_components": "保持现有概率检测器、按功率相加干扰模型、发现奖励、干扰惩罚和周期内硬性不重复。",
+  "checkpoint_compatibility": "观测维度与v1/v2不同，必须使用独立新目录从头训练。",
+  "short_training": "启动时选择累计场景数，默认2并逐场景验证；建议先运行1至2个场景，验证有效后再扩大。"
+}
